@@ -380,11 +380,7 @@ class AttackResult(StrategyResult, Generic[_ResponsePieceT, _ScoreT]):
         Returns:
             set[str]: Main + pruned conversation IDs.
         """
-        return {self.conversation_id} | {
-            ref.conversation_id
-            for ref in self.related_conversations
-            if ref.conversation_type == ConversationType.PRUNED
-        }
+        return {self.conversation_id} | set(self.get_pruned_conversation_ids())
 
     def get_pruned_conversation_ids(self) -> list[str]:
         """
@@ -393,11 +389,16 @@ class AttackResult(StrategyResult, Generic[_ResponsePieceT, _ScoreT]):
         Returns:
             list[str]: Pruned conversation IDs.
         """
-        return [
-            ref.conversation_id
-            for ref in self.related_conversations
-            if ref.conversation_type == ConversationType.PRUNED
-        ]
+        return [ref.conversation_id for ref in self.get_conversations_by_type(ConversationType.PRUNED)]
+
+    def get_adversarial_conversation_ids(self) -> list[str]:
+        """
+        Return IDs of adversarial chat conversations only.
+
+        Returns:
+            list[str]: Adversarial conversation IDs.
+        """
+        return [ref.conversation_id for ref in self.get_conversations_by_type(ConversationType.ADVERSARIAL)]
 
     def includes_conversation(self, conversation_id: str) -> bool:
         """

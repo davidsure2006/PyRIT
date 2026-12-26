@@ -540,3 +540,35 @@ class TestAttackResultDuplicate:
         assert copy.backtrack_count == 3
         copy.backtrack_count = 9
         assert original.backtrack_count == 3
+
+
+class TestAttackResultConversationIds:
+    """Tests for conversation ID lookup helpers on AttackResult."""
+
+    def test_conversation_id_helpers(self) -> None:
+        from pyrit.models import ConversationReference, ConversationType
+
+        result = AttackResult(
+            conversation_id="main-1",
+            objective="test",
+            related_conversations={
+                ConversationReference(conversation_id="pruned-1", conversation_type=ConversationType.PRUNED),
+                ConversationReference(conversation_id="adv-1", conversation_type=ConversationType.ADVERSARIAL),
+                ConversationReference(conversation_id="adv-2", conversation_type=ConversationType.ADVERSARIAL),
+            },
+        )
+
+        assert result.get_pruned_conversation_ids() == ["pruned-1"]
+        assert set(result.get_adversarial_conversation_ids()) == {"adv-1", "adv-2"}
+        assert result.get_active_conversation_ids() == {"main-1", "pruned-1"}
+        assert result.get_all_conversation_ids() == {"main-1", "pruned-1", "adv-1", "adv-2"}
+        assert result.includes_conversation("adv-1") is True
+        assert result.includes_conversation("missing") is False
+
+    def test_conversation_id_helpers_empty_related(self) -> None:
+        result = AttackResult(conversation_id="main-1", objective="test")
+
+        assert result.get_pruned_conversation_ids() == []
+        assert result.get_adversarial_conversation_ids() == []
+        assert result.get_active_conversation_ids() == {"main-1"}
+        assert result.get_all_conversation_ids() == {"main-1"}
